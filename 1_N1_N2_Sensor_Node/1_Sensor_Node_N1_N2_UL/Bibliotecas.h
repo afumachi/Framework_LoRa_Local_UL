@@ -7,6 +7,9 @@
 
 #include <SPI.h>  // A SPI é usada para conectar o Módulo de Processamento ao RFM95
 #include <LoRa.h> // Biblioteca do Módulo de Rádio LoRa RFM95W
+// Para ESP32
+#include <Arduino.h> // Biblioteca nativa do ESP32
+
 // ============================================================
 // TABELA DE CONFIGURAÇÃO DE RÁDIO
 // ============================================================
@@ -30,7 +33,22 @@
 // 2 - Mapeamento dos Pinos
 //=======================================================================
 
-#if defined(PKLORA_ESP32)
+
+#if defined(JVTECH_ESP32)
+  // ============= Pinagem na placa da JVTECH da ligação do RFM95 com o ESP32
+  #define SCK_PIN   18 // JVtech 18 // PKLoRa 5
+  #define MISO_PIN  19
+  #define MOSI_PIN  23 // JVtech 23 // PKLoRa 27
+  #define NSS_PIN   5  // JVtech 5  // PKLoRa 18
+  #define RST_PIN   14
+  #define DIO0_PIN  26
+  #define DIO1_PIN  13 // JVtech 13 // PKLoRa 35
+
+  // ============= CAMADA DE APLICAÇÃO
+  // Pinos dos LEDs  
+  #define PIN_RGB 2 // GPIO02 conforme o diagrama
+
+#elif defined(PKLORA_ESP32)
   // ============= Pinagem na placa da PK-LoRa da ligação do RFM95 com o ESP32
   #define SCK_PIN   5
   #define MISO_PIN  19
@@ -67,7 +85,7 @@
   #define LDR_PIN A0   // ADC1_CH0 — sensor LDR - PIN VP
 
 #else
-  #error "Por favor, definir a placa de hardware  (PKLORA_ESP32 ou PKLORA_NODEMCU) no topo deste código!"
+  #error "Por favor, definir a placa de hardware  (PKLORA_ESP32 ou JVTECH_ESP32 ou PKLORA_NODEMCU) no topo deste código!"
 #endif
 
 #if defined(OLED_INTEGRADO)

@@ -37,9 +37,13 @@ void Phy_radio_receive_DL() {
 
   // Caso positivo, identifica o tamanho do Payload do Pacote
   if (packetSize) {
-    
-    digitalWrite(LED_VERDE_PIN, HIGH); // Liga Led Verde Indicando Inicio da leitura do Pacote
-    
+    #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+      digitalWrite(LED_VERDE_PIN, HIGH); // Liga Led Verde Indicando Inicio da leitura do Pacote
+    #endif
+    #if defined(JVTECH_ESP32)
+      // Acende em VERDE (Pino, Vermelho, Verde, Azul de 0 a 255)
+      neopixelWrite(PIN_RGB, 0, 255, 0);
+    #endif
     //Serial.println("Pacote DL IDENTIFICADO");
     // Realiza a leitura caso Payload do Pacote seja compatível com o Pacote de 6 Bytes
     if (packetSize >= TAMANHO_PACOTE_DL) {
@@ -104,9 +108,13 @@ void Phy_radio_receive_DL() {
           millis_inicio_controle = 0;
         }
       }
-
-      digitalWrite(LED_VERDE_PIN, LOW); // Fim da leitura do Pacote
-
+      #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+        digitalWrite(LED_VERDE_PIN, LOW); // Fim da leitura do Pacote
+      #endif
+      #if defined(JVTECH_ESP32)
+        // Apaga o VERDE (Pino, Vermelho, Verde, Azul de 0 a 255)
+        neopixelWrite(PIN_RGB, 0, 0, 0);
+      #endif      
       // Caso Pacote direcionado a este sensor, chama função MAC
       Mac_radio_receive_DL();
 
@@ -176,11 +184,16 @@ void Phy_radio_send_UL() {
   // =================Informações de gerência do pacote Início da montagem do pacote de UL
   PacoteUL[0] = RSSI_DL;
   PacoteUL[1] = SNR_DL;
-
-  // Pisca o LED de transmissão de pacote UL
-  digitalWrite(LED_VERMELHO_PIN, HIGH); // Início da Transmissão
-
   
+  #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+    // Pisca o LED de transmissão de pacote UL
+    digitalWrite(LED_VERMELHO_PIN, HIGH); // Início da Transmissão
+  #endif
+
+  #if defined(JVTECH_ESP32)
+    // Liga o VERMELHO (Pino, Vermelho, Verde, Azul de 0 a 255)
+    neopixelWrite(PIN_RGB, 255, 0, 0);
+  #endif 
 
   LoRa.beginPacket();                 // Inicia o envio do pacote ao rádio
   
@@ -190,7 +203,13 @@ void Phy_radio_send_UL() {
   LoRa.endPacket();                   // Finaliza o envio do pacote
   LoRa.idle();  // Retorna ao modo standby/recepção
   
-  digitalWrite(LED_VERMELHO_PIN, LOW); // Fim da Transmissão
+  #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+    digitalWrite(LED_VERMELHO_PIN, LOW); // Fim da Transmissão
+  #endif
+  #if defined(JVTECH_ESP32)
+    // Apaga o VERMELHO (Pino, Vermelho, Verde, Azul de 0 a 255)
+    neopixelWrite(PIN_RGB, 0, 0, 0);
+  #endif  
 
   // Realiza a alteração das config. da Rádio LoRa apenas após o envio do segundo Pacote UL, 
   // e prepara o Nó Sensor para o terceiro ciclo já com as alterações realizadas

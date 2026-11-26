@@ -32,12 +32,18 @@ void App_radio_send_UL() {
     }
   #endif
 
-  // Lê o sensor LDR
-  luminosidade = analogRead(LDR_PIN);
+  #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+    // Lê o sensor LDR
+    luminosidade = analogRead(LDR_PIN);
+
+  #else
+    // Gera um número aleatório entre 0 e 4000 e salva na variável
+    luminosidade = random(0, 4001);   
+  #endif
+
   PacoteUL[17] = (luminosidade/256);
   PacoteUL[18] = (luminosidade%256);
-  
-  PacoteUL[19] = 1; // Aqui está o tipo de Placa PKLoRa
+  PacoteUL[19] = 2; // Aqui está o tipo de Placa PKLoRa ou JVTECH
 
 
   #if defined(GPS_INTEGRADO)

@@ -12,7 +12,8 @@
 // Remova o comentário da linha referente ao módulo que você está utilizando e comente a outro
 
 //#define PKLORA_ESP32 // HARDWARE COM ESP32
-#define PKLORA_NODEMCU // HARDWARE COM ESP12E - NODEMCU
+#define JVTECH_ESP32   // HARDWARE COM RFM96 + ESP32 da JVTECH
+//#define PKLORA_NODEMCU // HARDWARE COM ESP12E - NODEMCU
 
 // Caso tenha sensor GPS integrado ao Módulo
 #define SEM_GPS // MoT 20 Bytes
@@ -36,7 +37,7 @@
 // ============= CAMADA FÍSICA
 // Parâmetros do LoRa
 #define FREQUENCY_IN_HZ            903E6    // LoRa Frequency
-#define txPower                    17       // TX power in dBm, defaults to 17
+#define txPower                    10       // TX power in dBm, defaults to 17
 #define spreadingFactorSetup       7       // ranges from 6-12,default 7
 #define signalBandwidthSetup       500E3    // signal bandwidth in Hz
 #define codingRateDenominatorSetup 5        // denominator of the coding rate
@@ -98,10 +99,14 @@ void setup() {
   delay(20);
   Serial.println("--- Iniciando Nó Sensor LoRa ---");
 
-  // --- Inicialização de I/O ---
-  pinMode(LED_VERMELHO_PIN, OUTPUT);
-  pinMode(LED_VERDE_PIN, OUTPUT);
-  
+  #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+    // --- Inicialização de I/O ---
+    pinMode(LED_VERMELHO_PIN, OUTPUT);
+    pinMode(LED_VERDE_PIN, OUTPUT);
+    pinMode(LDR_PIN, INPUT);
+
+  #endif
+
   #if defined(PKLORA_ESP32)
     pinMode(BOTAO_PIN, INPUT); 
     pinMode(LED_AMARELO_PIN, OUTPUT);
@@ -110,11 +115,11 @@ void setup() {
     analogSetAttenuation(ADC_11db);
   #endif
 
-  pinMode(LDR_PIN, INPUT);
-
-  // Garante que os LEDs iniciem desligados
-  digitalWrite(LED_VERMELHO_PIN, LOW);
-  digitalWrite(LED_VERDE_PIN, LOW);
+  #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+    // Garante que os LEDs iniciem desligados
+    digitalWrite(LED_VERMELHO_PIN, LOW);
+    digitalWrite(LED_VERDE_PIN, LOW);
+  #endif
 
   #if defined(PKLORA_ESP32)
     digitalWrite(LED_AMARELO_PIN, LOW);
@@ -125,7 +130,6 @@ void setup() {
   #if defined(GPS_INTEGRADO)
     // GPS Serial: Baud 9600, Pins: RX=16, TX=17
     SerialGPS.begin(9600, SERIAL_8N1, 16, 17);
-
   #endif
   #if defined(OLED_INTEGRADO)
     // Initialize I2C with your specific pins (SDA = 21, SCL = 22)
@@ -146,7 +150,7 @@ void setup() {
 
 
     // --- Inicialização Módulo RF95 (LoRa) ---
-  #if defined(PKLORA_ESP32)
+  #if defined(PKLORA_ESP32) || defined(JVTECH_ESP32)
     // 1. Remapeia e inicializa o barramento SPI com os pinos do seu Kit
     SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN, NSS_PIN);
   #endif
@@ -186,10 +190,19 @@ void setup() {
     LoRa.enableCrc();
   #endif
 
-  // Pisca o LED Verde para indicar inicialização bem-sucedida
-  digitalWrite(LED_VERDE_PIN, HIGH);
-  delay(2000);
-  digitalWrite(LED_VERDE_PIN, LOW);
+  #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
+    // Pisca o LED Verde para indicar inicialização bem-sucedida
+    digitalWrite(LED_VERDE_PIN, HIGH);
+    delay(2000);
+    digitalWrite(LED_VERDE_PIN, LOW);
+  #endif
+
+  #if defined(JVTECH_ESP32)
+    // Acende em VERDE (Pino, Vermelho, Verde, Azul de 0 a 255)
+    neopixelWrite(PIN_RGB, 0, 255, 0);
+    delay(2000);
+    neopixelWrite(PIN_RGB, 0, 0, 0);
+  #endif  
 
 } // FIM DO SETUP
 
