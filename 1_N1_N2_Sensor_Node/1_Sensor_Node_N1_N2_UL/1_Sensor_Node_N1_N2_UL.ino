@@ -1,7 +1,7 @@
 /*
-  MoT LoRa Site Survey Versão Configura Rádio | WissTek IoT
-  Última versão: Branquinho / Anderson
-  Hardware: PKLoRa ESP32 ou PKLoRa NodeMCU
+  MoT LoRa Uplink | WissTek IoT
+  Última versão: Branquinho / Anderson / Filipe
+  Hardware: PKLoRa ESP32 ou PKLoRa NodeMCU ou 
   Nó Sensor - 
 */
 
@@ -11,9 +11,13 @@
 
 // Remova o comentário da linha referente ao módulo que você está utilizando e comente a outro
 
-//#define PKLORA_ESP32 // HARDWARE COM ESP32
-#define JVTECH_ESP32   // HARDWARE COM RFM96 + ESP32 da JVTECH
-//#define PKLORA_NODEMCU // HARDWARE COM ESP12E - NODEMCU
+//#define PKLORA_ESP32 // HARDWARE COM ESP32 + RFM95W do Wisstek IoT
+
+//#define PKLORA_NODEMCU // HARDWARE COM ESP12E - NODEMCU + RFM95W do Wisstek IoT
+
+#define JVTECH_ESP32   // HARDWARE COM ESP32 +  Rádio SX1276 da JVTECH
+// https://jvtech.lojaintegrada.com.br/placa-base-modulo-iot-jvtech
+
 
 // Caso tenha sensor GPS integrado ao Módulo
 #define SEM_GPS // MoT 20 Bytes
