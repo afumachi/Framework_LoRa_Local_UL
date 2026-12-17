@@ -19,20 +19,16 @@
 // https://jvtech.lojaintegrada.com.br/placa-base-modulo-iot-jvtech
 
 
-// Caso tenha sensor GPS integrado ao Módulo
-//#define SEM_GPS // MoT 20 Bytes
-#define GPS_INTEGRADO // MoT 30 Bytes
-
-// Caso tenha Display OLED integrado ao Módulo
-//#define OLED_INTEGRADO
-
-
 //=======================================================================
 // 2 - Biblioteca - chama o arquivo Biblioteca.h
 //=======================================================================
 
-#include "Bibliotecas.h"  // Arquivo contendo declaração de bibliotecas e variáveis
+// Bibliotecas comuns para os Hardwares ESP32 e NodeMCU
 
+#include <SPI.h>  // A SPI é usada para conectar o Módulo de Processamento ao RFM95
+#include <LoRa.h> // Biblioteca do Módulo de Rádio LoRa RFM95W
+// Para ESP32
+#include <Arduino.h> // Biblioteca nativa do ESP32
 
 //=======================================================================
 // 3 - Configuração de Setup de Rádio LoRa
@@ -40,14 +36,75 @@
 
 // ============= CAMADA FÍSICA
 // Parâmetros do LoRa
-#define FREQUENCY_IN_HZ            923.8E6    // LoRa Frequency
-#define txPower                    17       // TX power in dBm, defaults to 17
-#define spreadingFactorSetup       12       // ranges from 6-12,default 7
-#define signalBandwidthSetup       125E3    // signal bandwidth in Hz
-#define codingRateDenominatorSetup 8        // denominator of the coding rate
+#define FREQUENCY_IN_HZ            903E6    // LoRa Frequency
+#define txPower                    20       // TX power in dBm, defaults to 17
+#define spreadingFactorSetup       7       // ranges from 6-12,default 7
+#define signalBandwidthSetup       500E3    // signal bandwidth in Hz
+#define codingRateDenominatorSetup 5        // denominator of the coding rate
 
 // Habilita ou disabilita o uso CRC, por padrão o CRC não é usado.
 //#define loraCRC
+
+
+//=======================================================================
+// 4 - Mapeamento dos Pinos
+//=======================================================================
+
+
+#if defined(JVTECH_ESP32)
+  // ============= Pinagem na placa da JVTECH da ligação do RFM95 com o ESP32
+  #define SCK_PIN   18 // JVtech 18 // PKLoRa 5
+  #define MISO_PIN  19
+  #define MOSI_PIN  23 // JVtech 23 // PKLoRa 27
+  #define NSS_PIN   5  // JVtech 5  // PKLoRa 18
+  #define RST_PIN   14
+  #define DIO0_PIN  26
+  #define DIO1_PIN  13 // JVtech 13 // PKLoRa 35
+
+  // ============= CAMADA DE APLICAÇÃO
+  // Pinos dos LEDs  
+  #define PIN_RGB 2 // GPIO02 conforme o diagrama
+
+#elif defined(PKLORA_ESP32)
+  // ============= Pinagem na placa da PK-LoRa da ligação do RFM95 com o ESP32
+  #define SCK_PIN   5
+  #define MISO_PIN  19
+  #define MOSI_PIN  27
+  #define NSS_PIN   18
+  #define RST_PIN   14
+  #define DIO0_PIN  26
+  #define DIO1_PIN  35
+  #define DIO2_PIN  34
+
+  // ============= CAMADA DE APLICAÇÃO
+  // ESP32 I/Os - DIAGRAMA DE PINOS ENTRADAS E SAÍDAS
+  // Pinos de Saída Digitais (Opcional, mas útil para debug no Gateway)
+  #define LED_VERMELHO_PIN  15
+  #define LED_VERDE_PIN     4
+  #define LED_AMARELO_PIN   2
+  #define BOTAO_PIN         39
+
+  #define LDR_PIN 36   // ADC1_CH0 — sensor LDR - PIN VP
+
+#elif defined(PKLORA_NODEMCU)
+  // ============= Pinagem na placa da PK-LoRa da ligação do RFM95 com o Node-MCU
+  #define SCK_PIN   14    // PIN D5
+  #define MISO_PIN  12    // PIN D6
+  #define MOSI_PIN  13    // PIN D7
+  #define NSS_PIN   15    // PIN D8
+  #define RST_PIN   0     // PIN D3
+  #define DIO0_PIN  5     // PIN D1
+
+  // ============= CAMADA DE APLICAÇÃO
+  // Pinos dos LEDs
+  #define LED_VERMELHO_PIN  2    // PINO D4
+  #define LED_VERDE_PIN     4    // PINO D2
+  #define LDR_PIN A0   // ADC1_CH0 — sensor LDR - PIN VP
+
+#else
+  #error "Por favor, definir a placa de hardware  (PKLORA_ESP32 ou JVTECH_ESP32 ou PKLORA_NODEMCU) no topo deste código!"
+#endif
+
 
 // Váriáveis utilizadas no código
 int RSSI_dBm_DL; // Variável com a potência rádio recebida (RSSI) em dBm
@@ -58,16 +115,10 @@ uint8_t SNR_DL;           // Variável inteira para enviar a SNR, que será conv
 
 // ============== CAMADA MAC
 
-#define TAMANHO_PACOTE_DL 20
+#define TAMANHO_PACOTE 20
 
-#if defined(GPS_INTEGRADO)
-  #define TAMANHO_PACOTE_UL 30
-#elif defined(SEM_GPS)
-  #define TAMANHO_PACOTE_UL 20
-#endif
-
-byte PacoteDL[TAMANHO_PACOTE_DL];
-byte PacoteUL[TAMANHO_PACOTE_UL];
+byte PacoteDL[TAMANHO_PACOTE];
+byte PacoteUL[TAMANHO_PACOTE];
 
 bool lss_mode = 0;
 bool uplink_mode = 0;
@@ -80,28 +131,26 @@ const long intervalo = 200;
 
 // ============= CAMADA DE REDE
 // Identificação do sensor e tamanho de pacote
-int ID_sensor = 5; // Variável de iIdentificação do sensor que está no pacote de DL byte 8
+int ID_sensor = 1; // Variável de iIdentificação do sensor que está no pacote de DL byte 8
 int ID_gateway = 0;    // Variável com o ID_gateway que estará no pacote de DL byte 10
 
 // ============== CAMADA DE TRANSPORTE
-int contador_pkt_DL = 0; // Variável para o contador de pacotes de DL
-int contador_pkt_UL = 0; // Variável para o contador de pacotes de UL
 uint16_t contadorUL = 0;
 uint16_t contadorDL = 0;
 uint16_t medidasLSS = 0;
 
 int luminosidade; // Variável que vai receber o valor da luminosidade entre 0 e 4095 - ADC 12 bits
 uint8_t feedback_led_amarelo = 0;
-
+bool primeiro_setup = 1;
+bool primeiro_pacote_DL = 0;
 //=======================================================================
-// 4 - Setup de inicialização
+// 5 - Setup de inicialização
 //=======================================================================
 // Inicializa as camadas
 void setup() {
 
   Serial.begin(115200);
   delay(20);
-  Serial.println("--- Iniciando Nó Sensor LoRa ---");
 
   #if defined(PKLORA_ESP32) || defined(PKLORA_NODEMCU)
     // --- Inicialização de I/O ---
@@ -127,33 +176,9 @@ void setup() {
 
   #if defined(PKLORA_ESP32)
     digitalWrite(LED_AMARELO_PIN, LOW);
-
   #endif
 
-
-  #if defined(GPS_INTEGRADO)
-    // GPS Serial: Baud 9600, Pins: RX=16, TX=17
-    SerialGPS.begin(9600, SERIAL_8N1, 16, 17);
-  #endif
-  #if defined(OLED_INTEGRADO)
-    // Initialize I2C with your specific pins (SDA = 21, SCL = 22)
-    Wire.begin(21, 22);
-    delay(100);
-
-    // Initialize OLED display
-    if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { // 0x3C is common I2C address
-      Serial.println(F("SSD1306 allocation failed"));
-      for(;;); 
-    }
-    
-    display.clearDisplay();
-    display.setTextColor(SSD1306_WHITE);
-    delay(100);
-
-  #endif
-
-
-    // --- Inicialização Módulo RF95 (LoRa) ---
+  // --- Inicialização Módulo RF95 (LoRa) ---
   #if defined(PKLORA_ESP32) || defined(JVTECH_ESP32)
     // 1. Remapeia e inicializa o barramento SPI com os pinos do seu Kit
     SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN, NSS_PIN);
@@ -167,28 +192,6 @@ void setup() {
   }
  
   Serial.println("LoRa Inicializado com Sucesso!");
-
-  #if defined(OLED_INTEGRADO)
-    // Limpa o Display
-    display.clearDisplay();
-
-    // Escreve o Título Display
-    display.setTextSize(1);
-    display.setCursor(0, 0);
-    display.println("PKLoRa Site Survey");
-    display.drawLine(0, 12, 128, 12, SSD1306_WHITE);    
-
-    // Escreve valor do LDR
-    display.setTextSize(1);
-    display.setCursor(0, 17);
-    display.println("PKLoRa Inicializado");
-    display.println("");  
-    display.setTextSize(2);
-    display.println("SUCESSO!"); 
-
-    // Escreve o buffer na tela Oled
-    display.display();
-  #endif
 
   #ifdef loraCRC   // Habilitação do CRC do chip lora  (Configurado em bibliotecas.h)
     LoRa.enableCrc();
@@ -215,39 +218,6 @@ void setup() {
 //=======================================================================
 // A função loop irá executar repetidamente
 void loop() {
-    
-  // --- Controle de timeout do Comando 4 ---
-  // Executado a cada iteração do loop, independente de novo pacote chegar
-  if (controle_ativo) {
-    unsigned long tempo_limite_ms = (unsigned long)tempo_radio * 100UL * 1000UL; // 10x o valor recebido em MAC3_TEMPO
-
-    if (millis() - millis_inicio_controle >= tempo_limite_ms) {
-      //reset_para_setup_inicial(); // Timeout atingido → volta ao SETUP
-    }
-    millis_inicio_controle = millis();
-  }
-
-  unsigned long tempo_standby_ms = 10UL * time_out_lora_dl; // 10 min. sem Pacotes DL sobe para MAX  
-
-  if ((millis() - millis_standby_controle >= tempo_standby_ms)) {
-    Serial.println("TEMPO SEM RECEBER PACOTES - Time-Out");
-    Serial.println("Voltando a Configuração LoRa MDC");
-    millis_standby_controle = millis();
-    //reset_para_setup_inicial(); // Timeout atingido → volta ao SETUP
-  }     
-
-  #if defined(GPS_INTEGRADO)
-    // Lê os caracteres do GPS a cada 200 [ms]
-    unsigned long tempo_sensores_ms = 200UL; // 200 ms
-
-    if (millis() - millis_gps_controle >= tempo_sensores_ms) {        
-      updateGPS(); // Atualiza / Lê GPS
-      //Serial.println("FUNÇÃO UPDATE GPS");  
-      // Zera contagem do tempo de controle GPS para tempo de ESP32 rodando
-      millis_gps_controle = millis(); 
-    }
-  #endif
-
 
   if (uplink_mode == 0){
     Phy_radio_receive_DL(); // Função que recebe os pacotes pelo rádio
@@ -265,7 +235,6 @@ void loop() {
       App_radio_send_UL();
     }
   }
-
 
 }
 
