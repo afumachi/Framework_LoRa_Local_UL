@@ -11,17 +11,17 @@
 
 // Remova o comentário da linha referente ao módulo que você está utilizando e comente a outro
 
-//#define PKLORA_ESP32 // HARDWARE COM ESP32 + RFM95W do Wisstek IoT
+#define PKLORA_ESP32 // HARDWARE COM ESP32 + RFM95W do Wisstek IoT
 
 //#define PKLORA_NODEMCU // HARDWARE COM ESP12E - NODEMCU + RFM95W do Wisstek IoT
 
-#define JVTECH_ESP32   // HARDWARE COM ESP32 +  Rádio SX1276 da JVTECH
+//#define JVTECH_ESP32   // HARDWARE COM ESP32 +  Rádio SX1276 da JVTECH
 // https://jvtech.lojaintegrada.com.br/placa-base-modulo-iot-jvtech
 
 
 // Caso tenha sensor GPS integrado ao Módulo
-#define SEM_GPS // MoT 20 Bytes
-//#define GPS_INTEGRADO // MoT 30 Bytes
+//#define SEM_GPS // MoT 20 Bytes
+#define GPS_INTEGRADO // MoT 30 Bytes
 
 // Caso tenha Display OLED integrado ao Módulo
 //#define OLED_INTEGRADO
@@ -40,11 +40,11 @@
 
 // ============= CAMADA FÍSICA
 // Parâmetros do LoRa
-#define FREQUENCY_IN_HZ            903E6    // LoRa Frequency
-#define txPower                    10       // TX power in dBm, defaults to 17
-#define spreadingFactorSetup       7       // ranges from 6-12,default 7
-#define signalBandwidthSetup       500E3    // signal bandwidth in Hz
-#define codingRateDenominatorSetup 5        // denominator of the coding rate
+#define FREQUENCY_IN_HZ            923.8E6    // LoRa Frequency
+#define txPower                    17       // TX power in dBm, defaults to 17
+#define spreadingFactorSetup       12       // ranges from 6-12,default 7
+#define signalBandwidthSetup       125E3    // signal bandwidth in Hz
+#define codingRateDenominatorSetup 8        // denominator of the coding rate
 
 // Habilita ou disabilita o uso CRC, por padrão o CRC não é usado.
 //#define loraCRC
@@ -80,7 +80,7 @@ const long intervalo = 200;
 
 // ============= CAMADA DE REDE
 // Identificação do sensor e tamanho de pacote
-int ID_sensor = 1; // Variável de iIdentificação do sensor que está no pacote de DL byte 8
+int ID_sensor = 5; // Variável de iIdentificação do sensor que está no pacote de DL byte 8
 int ID_gateway = 0;    // Variável com o ID_gateway que estará no pacote de DL byte 10
 
 // ============== CAMADA DE TRANSPORTE
